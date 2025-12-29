@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSINT Tool - Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 40px;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 0.95em;
+        }
+
+        .nav-menu {
+            background: #f8f9fa;
+            border-bottom: 2px solid #e0e0e0;
+            display: flex;
+            padding: 0;
+        }
+
+        .nav-item {
+            padding: 15px 30px;
+            cursor: pointer;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            font-size: 16px;
+            font-weight: 500;
+            color: #666;
+            transition: all 0.3s;
+            flex: 1;
+            text-align: center;
+        }
+
+        .nav-item:hover {
+            background: #e9ecef;
+            color: #667eea;
+        }
+
+        .nav-item.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            background: white;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .module {
+            display: none;
+        }
+
+        .module.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button[type="submit"] {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button[type="submit"]:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+            color: #667eea;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid #c33;
+            display: none;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        /* Subdomain Finder Results */
+        .results {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .results-title {
+            color: #333;
+            font-size: 1.3em;
+            font-weight: 600;
+        }
+
+        .results-count {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+
+        .subdomain-list {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .subdomain-item {
+            padding: 10px 15px;
+            background: white;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+            font-family: 'Courier New', monospace;
+            color: #333;
+            transition: transform 0.2s;
+        }
+
+        .subdomain-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .subdomain-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .empty-results {
+            text-align: center;
+            color: #999;
+            padding: 40px;
+            font-style: italic;
+        }
+
+        /* DNS Analyzer Results */
+        .dns-results {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .dns-results.active {
+            display: block;
+        }
+
+        .record-section {
+            margin-bottom: 30px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .record-section-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .record-section-title::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: #667eea;
+            border-radius: 2px;
+        }
+
+        .record-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .record-table th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .record-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .record-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .record-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .record-value {
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+        }
+
+        .no-records {
+            color: #999;
+            font-style: italic;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .record-block {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+            border-left: 4px solid #667eea;
+        }
+
+        .spf-mechanisms {
+            margin-top: 10px;
+        }
+
+        .spf-mechanisms span {
+            display: inline-block;
+            background: #e9ecef;
+            padding: 4px 10px;
+            border-radius: 4px;
+            margin: 4px 4px 4px 0;
+            font-size: 0.9em;
+        }
+
+        .dkim-selector {
+            margin-bottom: 15px;
+        }
+
+        .dkim-selector-title {
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+        }
+
+        /* Port Scanner Styles */
+        .port-scan-info {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .port-scan-info-item {
+            margin: 5px 0;
+            color: #555;
+        }
+
+        .port-scan-info-item strong {
+            color: #333;
+        }
+
+        .risk-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .risk-high {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .risk-warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .risk-info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .state-open {
+            color: #28a745;
+            font-weight: 600;
+        }
+
+        .state-closed {
+            color: #6c757d;
+        }
+
+        .state-filtered {
+            color: #ffc107;
+        }
+
+        .web-port-link {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .web-port-link:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .nav-menu {
+                flex-direction: column;
+            }
+
+            .nav-item {
+                border-bottom: 1px solid #e0e0e0;
+                border-left: 3px solid transparent;
+            }
+
+            .nav-item.active {
+                border-left-color: #667eea;
+                border-bottom-color: #e0e0e0;
+            }
+
+            .content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 OSINT Tool Dashboard</h1>
+            <p>Security assessment and reconnaissance tools</p>
+        </div>
+
+        <div class="nav-menu">
+            <button class="nav-item active" data-module="subdomain">Subdomain Finder</button>
+            <button class="nav-item" data-module="dns">DNS & Email Security Analyzer</button>
+            <button class="nav-item" data-module="portscanner">Port Scanner <span style="font-size: 0.8em; color: #d9534f;">(Active)</span></button>
+        </div>
+
+        <div class="content">
+            <!-- Module 1: Subdomain Finder -->
+            <div class="module active" id="module-subdomain">
+                <h2 style="margin-bottom: 20px; color: #333;">Passive Subdomain Enumeration</h2>
+                <p style="color: #666; margin-bottom: 25px;">Discover subdomains using Certificate Transparency logs (crt.sh)</p>
+
+                <form id="subdomainForm">
+                    <div class="form-group">
+                        <label for="subdomainDomain">Domain Name:</label>
+                        <input 
+                            type="text" 
+                            id="subdomainDomain" 
+                            name="domain" 
+                            placeholder="example.com" 
+                            required
+                            autocomplete="off"
+                        >
+                    </div>
+                    <button type="submit" id="subdomainSubmitBtn">Enumerate Subdomains</button>
+                </form>
+
+                <div class="loading" id="subdomainLoading">
+                    <div class="spinner"></div>
+                    <p>Querying Certificate Transparency logs...</p>
+                </div>
+
+                <div class="error" id="subdomainError"></div>
+
+                <div class="results" id="subdomainResults">
+                    <div class="results-header">
+                        <span class="results-title">Discovered Subdomains</span>
+                        <span class="results-count" id="subdomainCount">0</span>
+                    </div>
+                    <div class="subdomain-list" id="subdomainList"></div>
+                </div>
+            </div>
+
+            <!-- Module 2: DNS & Email Security Analyzer -->
+            <div class="module" id="module-dns">
+                <h2 style="margin-bottom: 20px; color: #333;">DNS & Email Security Records</h2>
+                <p style="color: #666; margin-bottom: 25px;">Analyze DNS records and email security configurations</p>
+
+                <form id="dnsForm">
+                    <div class="form-group">
+                        <label for="dnsDomain">Domain Name:</label>
+                        <input 
+                            type="text" 
+                            id="dnsDomain" 
+                            name="domain" 
+                            placeholder="example.com" 
+                            required
+                            autocomplete="off"
+                        >
+                    </div>
+                    <button type="submit" id="dnsSubmitBtn">Analyze DNS Records</button>
+                </form>
+
+                <div class="loading" id="dnsLoading">
+                    <div class="spinner"></div>
+                    <p>Querying DNS records...</p>
+                </div>
+
+                <div class="error" id="dnsError"></div>
+
+                <div class="dns-results" id="dnsResults"></div>
+            </div>
+
+            <!-- Module 3: Port Scanner -->
+            <div class="module" id="module-portscanner">
+                <h2 style="margin-bottom: 20px; color: #333;">Port Scanner <span style="font-size: 0.7em; color: #d9534f;">(Active Reconnaissance)</span></h2>
+                <p style="color: #666; margin-bottom: 25px;">Scan TCP ports and identify services. Use only for authorized security testing.</p>
+
+                <form id="portscannerForm">
+                    <div class="form-group">
+                        <label for="portscannerDomain">Domain Name:</label>
+                        <input 
+                            type="text" 
+                            id="portscannerDomain" 
+                            name="domain" 
+                            placeholder="example.com" 
+                            required
+                            autocomplete="off"
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label for="portList">Port List:</label>
+                        <select id="portList" name="portList" style="width: 100%; padding: 12px 16px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px;">
+                            <option value="100">Top 100 Common Ports</option>
+                            <option value="1000">Top 1000 Common Ports</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label style="display: flex; align-items: center; cursor: pointer;">
+                            <input type="checkbox" id="showOnlyOpen" style="width: auto; margin-right: 8px;">
+                            <span>Show only open ports</span>
+                        </label>
+                    </div>
+                    <button type="submit" id="portscannerSubmitBtn">Scan Ports</button>
+                </form>
+
+                <div class="loading" id="portscannerLoading">
+                    <div class="spinner"></div>
+                    <p>Scanning ports... This may take a while.</p>
+                </div>
+
+                <div class="error" id="portscannerError"></div>
+
+                <div class="dns-results" id="portscannerResults"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Navigation functionality
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const module = item.getAttribute('data-module');
+                
+                // Update active nav item
+                document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+                item.classList.add('active');
+                
+                // Show/hide modules
+                document.querySelectorAll('.module').forEach(mod => mod.classList.remove('active'));
+                document.getElementById(`module-${module}`).classList.add('active');
+            });
+        });
+
+        // Subdomain Finder functionality
+        const subdomainForm = document.getElementById('subdomainForm');
+        const subdomainSubmitBtn = document.getElementById('subdomainSubmitBtn');
+        const subdomainLoading = document.getElementById('subdomainLoading');
+        const subdomainResults = document.getElementById('subdomainResults');
+        const subdomainError = document.getElementById('subdomainError');
+        const subdomainList = document.getElementById('subdomainList');
+        const subdomainCount = document.getElementById('subdomainCount');
+
+        subdomainForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const domain = document.getElementById('subdomainDomain').value.trim();
+            
+            if (!domain) {
+                showError('subdomain', 'Please enter a domain name');
+                return;
+            }
+
+            hideError('subdomain');
+            hideResults('subdomain');
+            showLoading('subdomain');
+            subdomainSubmitBtn.disabled = true;
+
+            try {
+                const response = await fetch('/enumerate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ domain: domain })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    showError('subdomain', data.error || 'An error occurred');
+                    return;
+                }
+
+                displaySubdomainResults(data.subdomains, data.domain);
+            } catch (err) {
+                showError('subdomain', 'Failed to connect to server: ' + err.message);
+            } finally {
+                hideLoading('subdomain');
+                subdomainSubmitBtn.disabled = false;
+            }
+        });
+
+        function displaySubdomainResults(subdomains, domain) {
+            if (!subdomains || subdomains.length === 0) {
+                subdomainList.innerHTML = `<div class="empty-results">No subdomains found for ${domain}</div>`;
+                subdomainCount.textContent = '0';
+                showResults('subdomain');
+                return;
+            }
+
+            subdomainCount.textContent = subdomains.length;
+            subdomainList.innerHTML = subdomains
+                .map(subdomain => `<div class="subdomain-item">${subdomain}</div>`)
+                .join('');
+
+            showResults('subdomain');
+        }
+
+        // DNS Analyzer functionality
+        const dnsForm = document.getElementById('dnsForm');
+        const dnsSubmitBtn = document.getElementById('dnsSubmitBtn');
+        const dnsLoading = document.getElementById('dnsLoading');
+        const dnsResults = document.getElementById('dnsResults');
+        const dnsError = document.getElementById('dnsError');
+
+        dnsForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const domain = document.getElementById('dnsDomain').value.trim();
+            
+            if (!domain) {
+                showError('dns', 'Please enter a domain name');
+                return;
+            }
+
+            hideError('dns');
+            hideResults('dns');
+            showLoading('dns');
+            dnsSubmitBtn.disabled = true;
+
+            try {
+                const response = await fetch('/analyze-dns', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ domain: domain })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    showError('dns', data.error || 'An error occurred');
+                    return;
+                }
+
+                displayDNSResults(data);
+            } catch (err) {
+                showError('dns', 'Failed to connect to server: ' + err.message);
+            } finally {
+                hideLoading('dns');
+                dnsSubmitBtn.disabled = false;
+            }
+        });
+
+        function displayDNSResults(data) {
+            let html = '';
+
+            // A Records
+            html += '<div class="record-section"><div class="record-section-title">A Records (IPv4)</div>';
+            if (Array.isArray(data.a) && data.a.length > 0 && !data.a.error) {
+                html += '<table class="record-table"><tr><th>Address</th><th>TTL</th></tr>';
+                data.a.forEach(record => {
+                    html += `<tr><td class="record-value">${record.address}</td><td>${record.ttl}</td></tr>`;
+                });
+                html += '</table>';
+            } else {
+                html += '<div class="no-records">No A records found</div>';
+            }
+            html += '</div>';
+
+            // AAAA Records
+            html += '<div class="record-section"><div class="record-section-title">AAAA Records (IPv6)</div>';
+            if (Array.isArray(data.aaaa) && data.aaaa.length > 0 && !data.aaaa.error) {
+                html += '<table class="record-table"><tr><th>Address</th><th>TTL</th></tr>';
+                data.aaaa.forEach(record => {
+                    html += `<tr><td class="record-value">${record.address}</td><td>${record.ttl}</td></tr>`;
+                });
+                html += '</table>';
+            } else {
+                html += '<div class="no-records">No AAAA records found</div>';
+            }
+            html += '</div>';
+
+            // NS Records
+            html += '<div class="record-section"><div class="record-section-title">NS Records (Name Servers)</div>';
+            if (Array.isArray(data.ns) && data.ns.length > 0 && !data.ns.error) {
+                html += '<table class="record-table"><tr><th>Nameserver</th><th>TTL</th></tr>';
+                data.ns.forEach(record => {
+                    html += `<tr><td class="record-value">${record.nameserver}</td><td>${record.ttl}</td></tr>`;
+                });
+                html += '</table>';
+            } else {
+                html += '<div class="no-records">No NS records found</div>';
+            }
+            html += '</div>';
+
+            // MX Records
+            html += '<div class="record-section"><div class="record-section-title">MX Records (Mail Exchangers)</div>';
+            if (Array.isArray(data.mx) && data.mx.length > 0 && !data.mx.error) {
+                html += '<table class="record-table"><tr><th>Priority</th><th>Exchange</th><th>TTL</th></tr>';
+                data.mx.forEach(record => {
+                    html += `<tr><td>${record.priority}</td><td class="record-value">${record.exchange}</td><td>${record.ttl}</td></tr>`;
+                });
+                html += '</table>';
+            } else {
+                html += '<div class="no-records">No MX records found</div>';
+            }
+            html += '</div>';
+
+            // TXT Records
+            html += '<div class="record-section"><div class="record-section-title">TXT Records</div>';
+            if (Array.isArray(data.txt) && data.txt.length > 0 && !data.txt.error) {
+                data.txt.forEach(record => {
+                    html += `<div class="record-block">${escapeHtml(record.record)}</div>`;
+                });
+            } else {
+                html += '<div class="no-records">No TXT records found</div>';
+            }
+            html += '</div>';
+
+            // SPF Record
+            html += '<div class="record-section"><div class="record-section-title">SPF Record</div>';
+            if (data.spf && !data.spf.error) {
+                html += `<div class="record-block">${escapeHtml(data.spf.record)}</div>`;
+                if (data.spf.mechanisms && data.spf.mechanisms.length > 0) {
+                    html += '<div class="spf-mechanisms">';
+                    data.spf.mechanisms.forEach(mech => {
+                        html += `<span>${escapeHtml(mech)}</span>`;
+                    });
+                    html += '</div>';
+                }
+            } else {
+                html += '<div class="no-records">No SPF record found</div>';
+            }
+            html += '</div>';
+
+            // DMARC Record
+            html += '<div class="record-section"><div class="record-section-title">DMARC Record</div>';
+            if (data.dmarc && !data.dmarc.error) {
+                html += `<div class="record-block">${escapeHtml(data.dmarc.record)}</div>`;
+                if (data.dmarc.parsed) {
+                    html += '<div style="margin-top: 15px;"><table class="record-table"><tr><th>Parameter</th><th>Value</th></tr>';
+                    for (const [key, value] of Object.entries(data.dmarc.parsed)) {
+                        html += `<tr><td><strong>${escapeHtml(key)}</strong></td><td class="record-value">${escapeHtml(value)}</td></tr>`;
+                    }
+                    html += '</table></div>';
+                }
+            } else {
+                html += '<div class="no-records">No DMARC record found</div>';
+            }
+            html += '</div>';
+
+            // DKIM Records
+            html += '<div class="record-section"><div class="record-section-title">DKIM Records</div>';
+            if (data.dkim && !data.dkim.error && Object.keys(data.dkim).length > 0) {
+                let hasDkim = false;
+                for (const [selector, record] of Object.entries(data.dkim)) {
+                    if (record) {
+                        hasDkim = true;
+                        html += `<div class="dkim-selector"><div class="dkim-selector-title">Selector: ${escapeHtml(selector)}</div>`;
+                        html += `<div class="record-block">${escapeHtml(record.record)}</div></div>`;
+                    }
+                }
+                if (!hasDkim) {
+                    html += '<div class="no-records">No DKIM records found for common selectors</div>';
+                }
+            } else {
+                html += '<div class="no-records">No DKIM records found</div>';
+            }
+            html += '</div>';
+
+            dnsResults.innerHTML = html;
+            showResults('dns');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Utility functions
+        function showLoading(module) {
+            document.getElementById(`${module}Loading`).classList.add('active');
+        }
+
+        function hideLoading(module) {
+            document.getElementById(`${module}Loading`).classList.remove('active');
+        }
+
+        function showError(module, message) {
+            const errorEl = document.getElementById(`${module}Error`);
+            errorEl.textContent = message;
+            errorEl.classList.add('active');
+        }
+
+        function hideError(module) {
+            document.getElementById(`${module}Error`).classList.remove('active');
+        }
+
+        function showResults(module) {
+            if (module === 'subdomain') {
+                document.getElementById('subdomainResults').classList.add('active');
+            } else if (module === 'dns') {
+                document.getElementById('dnsResults').classList.add('active');
+            } else if (module === 'portscanner') {
+                document.getElementById('portscannerResults').classList.add('active');
+            }
+        }
+
+        function hideResults(module) {
+            if (module === 'subdomain') {
+                document.getElementById('subdomainResults').classList.remove('active');
+            } else if (module === 'dns') {
+                document.getElementById('dnsResults').classList.remove('active');
+            } else if (module === 'portscanner') {
+                document.getElementById('portscannerResults').classList.remove('active');
+            }
+        }
+
+        // Port Scanner functionality
+        const portscannerForm = document.getElementById('portscannerForm');
+        const portscannerSubmitBtn = document.getElementById('portscannerSubmitBtn');
+        const portscannerLoading = document.getElementById('portscannerLoading');
+        const portscannerResults = document.getElementById('portscannerResults');
+        const portscannerError = document.getElementById('portscannerError');
+        const showOnlyOpenCheckbox = document.getElementById('showOnlyOpen');
+
+        portscannerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const domain = document.getElementById('portscannerDomain').value.trim();
+            const portList = document.getElementById('portList').value;
+            
+            if (!domain) {
+                showError('portscanner', 'Please enter a domain name');
+                return;
+            }
+
+            hideError('portscanner');
+            hideResults('portscanner');
+            showLoading('portscanner');
+            portscannerSubmitBtn.disabled = true;
+
+            try {
+                const response = await fetch('/scan-ports', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ domain: domain, port_list: portList })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    showError('portscanner', data.error || 'An error occurred');
+                    return;
+                }
+
+                displayPortScannerResults(data);
+            } catch (err) {
+                showError('portscanner', 'Failed to connect to server: ' + err.message);
+            } finally {
+                hideLoading('portscanner');
+                portscannerSubmitBtn.disabled = false;
+            }
+        });
+
+        // Re-filter results when checkbox changes
+        showOnlyOpenCheckbox.addEventListener('change', () => {
+            const resultsContainer = document.getElementById('portscannerResults');
+            if (resultsContainer.classList.contains('active')) {
+                const storedData = resultsContainer.dataset.scanData;
+                if (storedData) {
+                    displayPortScannerResults(JSON.parse(storedData));
+                }
+            }
+        });
+
+        function displayPortScannerResults(data) {
+            const showOnlyOpen = showOnlyOpenCheckbox.checked;
+            
+            // Store data for re-filtering
+            document.getElementById('portscannerResults').dataset.scanData = JSON.stringify(data);
+
+            let html = '';
+
+            // Scan info
+            html += '<div class="port-scan-info">';
+            html += `<div class="port-scan-info-item"><strong>Domain:</strong> ${escapeHtml(data.domain)}</div>`;
+            html += `<div class="port-scan-info-item"><strong>IP Address(es):</strong> ${data.ip_addresses.join(', ')}</div>`;
+            html += `<div class="port-scan-info-item"><strong>Ports Scanned:</strong> ${data.ports_scanned}</div>`;
+            html += `<div class="port-scan-info-item"><strong>Open Ports Found:</strong> ${data.open_ports_count}</div>`;
+            html += '</div>';
+
+            // Filter results if needed
+            let resultsToShow = data.results;
+            if (showOnlyOpen) {
+                resultsToShow = data.results.filter(r => r.state === 'open');
+            }
+
+            if (resultsToShow.length === 0) {
+                html += '<div class="no-records">No ports found matching the filter criteria</div>';
+                portscannerResults.innerHTML = html;
+                showResults('portscanner');
+                return;
+            }
+
+            // Group results by IP
+            const resultsByIp = {};
+            resultsToShow.forEach(result => {
+                const ip = result.ip;
+                if (!resultsByIp[ip]) {
+                    resultsByIp[ip] = [];
+                }
+                resultsByIp[ip].push(result);
+            });
+
+            // Display results grouped by IP
+            for (const [ip, results] of Object.entries(resultsByIp)) {
+                html += `<div class="record-section">`;
+                html += `<div class="record-section-title">IP Address: ${escapeHtml(ip)}</div>`;
+                html += '<table class="record-table">';
+                html += '<tr><th>Port</th><th>State</th><th>Service</th><th>Risk Level</th><th>Actions</th></tr>';
+
+                results.forEach(result => {
+                    const stateClass = result.state === 'open' ? 'state-open' : 
+                                     (result.state === 'filtered' ? 'state-filtered' : 'state-closed');
+                    const riskClass = result.risk_level === 'High Risk' ? 'risk-high' :
+                                    (result.risk_level === 'Warning' ? 'risk-warning' : 'risk-info');
+                    
+                    html += '<tr>';
+                    html += `<td>${result.port}</td>`;
+                    html += `<td class="${stateClass}">${result.state}</td>`;
+                    html += `<td>${escapeHtml(result.service || 'Unknown')}</td>`;
+                    
+                    if (result.risk_level) {
+                        html += `<td><span class="risk-badge ${riskClass}">${escapeHtml(result.risk_level)}</span></td>`;
+                    } else {
+                        html += '<td>-</td>';
+                    }
+
+                    // Web recon link for web ports
+                    if (result.is_web_port && result.state === 'open') {
+                        const protocol = result.port === 443 || result.port === 8443 ? 'https' : 'http';
+                        const portPart = (result.port === 80 || result.port === 443) ? '' : `:${result.port}`;
+                        const url = `${protocol}://${data.domain}${portPart}`;
+                        html += `<td><a href="${url}" target="_blank" class="web-port-link">View Web Service</a></td>`;
+                    } else {
+                        html += '<td>-</td>';
+                    }
+                    
+                    html += '</tr>';
+                });
+
+                html += '</table>';
+                html += '</div>';
+            }
+
+            portscannerResults.innerHTML = html;
+            showResults('portscanner');
+        }
+    </script>
+</body>
+</html>
